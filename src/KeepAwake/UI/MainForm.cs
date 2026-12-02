@@ -24,8 +24,10 @@ namespace KeepAwake.UI
         private const int ActionH = 46, FooterH = 16;
         private const int HotkeyId = 1;
         private const string GitHubUrl = "https://github.com/karthikbhaskar-1/KeepAwake";
+        /// <summary>Digit size (pt) the ring-centre unit size and gaps are tuned for.</summary>
+        private const float RingFontBase = 27f;
         /// <summary>Ring-centre digit sizes (pt) tried from largest to smallest until the time fits the ring.</summary>
-        private static readonly float[] RingFontSizes = { 27f, 23f, 20f };
+        private static readonly float[] RingFontSizes = { RingFontBase, 23f, 20f };
 
         private readonly AwakeController _controller;
         private readonly ActivitySimulator _simulator;
@@ -989,18 +991,19 @@ namespace KeepAwake.UI
 
             TimeFormat.RingParts(_controller.Elapsed, out var hh, out var mm);
             Painter.Text(g, "KEPT AWAKE", Theme.Font(7.75f), p.Muted, new RectangleF(centre.X, cy - L(44), d, L(16)), StringAlignment.Center);
-            float numGap = L(2), unitGap = L(7), maxWidth = (d - 2 * stroke) * 0.82f;
+            float maxWidth = (d - 2 * stroke) * 0.82f;
             Font big = null, unit = null;
             var layout = default(RingLayoutResult);
-            for (int i = 0; i < RingFontSizes.Length; i++)
+            foreach (float size in RingFontSizes)
             {
-                float size = RingFontSizes[i];
-                big = Theme.Font(size, FontStyle.Bold);
-                unit = Theme.Font(11.5f * size / 27f, FontStyle.Bold);
-                float wh = Painter.Measure(g, hh, big).Width, wu1 = Painter.Measure(g, "h", unit).Width;
-                float wm = Painter.Measure(g, mm, big).Width, wu2 = Painter.Measure(g, "m", unit).Width;
-                layout = RingLayout.Compute(cx, wh, wu1, wm, wu2, numGap, unitGap, maxWidth);
+                layout = LayoutRingText(g, hh, mm, cx, size, maxWidth, out big, out unit);
                 if (layout.Fits) break;
+            }
+            if (!layout.Fits)
+            {
+                // Even the smallest fixed size overflows: shrink it in proportion to the room left, but not below 14pt.
+                float size = Math.Max(14f, RingFontSizes[RingFontSizes.Length - 1] * maxWidth / layout.Width);
+                layout = LayoutRingText(g, hh, mm, cx, size, maxWidth, out big, out unit);
             }
             // Pieces are positioned from measured widths and drawn with the measuring format, so they neither drift nor overlap.
             float bigAscent = RingLayout.Ascent(big);
@@ -1013,6 +1016,17 @@ namespace KeepAwake.UI
 
             Painter.Text(g, SubText(), Theme.Font(8.75f), Painter.Mix(p.Text, p.Muted, 0.35f),
                 new RectangleF(centre.X, cy + L(22), d, L(18)), StringAlignment.Center);
+        }
+
+        /// <summary>Measures the ring time at one digit size and lays it out; the unit size and both gaps scale with the digits.</summary>
+        private RingLayoutResult LayoutRingText(Graphics g, string hh, string mm, float cx, float size, float maxWidth, out Font big, out Font unit)
+        {
+            float k = size / RingFontBase;
+            big = Theme.Font(size, FontStyle.Bold);
+            unit = Theme.Font(11.5f * k, FontStyle.Bold);
+            float wh = Painter.Measure(g, hh, big).Width, wu1 = Painter.Measure(g, "h", unit).Width;
+            float wm = Painter.Measure(g, mm, big).Width, wu2 = Painter.Measure(g, "m", unit).Width;
+            return RingLayout.Compute(cx, wh, wu1, wm, wu2, L(2) * k, L(7) * k, maxWidth);
         }
 
         private void PaintUptimeCard(Graphics g, Palette p, bool active)

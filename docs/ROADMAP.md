@@ -1,6 +1,6 @@
 # KeepAwake - roadmap
 
-Written 2026-11-03. Current release: 1.2.0. Background and measurements: [FINDINGS.md](FINDINGS.md).
+Written 2026-11-03. Current release: 1.2.1. Background and measurements: [FINDINGS.md](FINDINGS.md).
 
 ## Principles that every version keeps
 
@@ -17,6 +17,7 @@ Written 2026-11-03. Current release: 1.2.0. Background and measurements: [FINDIN
 | 1.0.0 | Core app: durations, ring, tray, extend, deactivate, toast, themes, settings, single instance, CI release |
 | 1.1.0 | Review fixes: startup order, event-driven timer, cached painting, clean shutdown, DPI, CI gates; 98 tests |
 | 1.2.0 | Until a time, 5-minute warning with extend, stop on battery, stop when locked, hotkey, tray middle-click; 145 tests |
+| 1.2.1 | Ring centre fix: hour/minute units no longer overlap the digits (measure and draw with one format, baseline-aligned, shrinks for long hour counts); 157 tests |
 
 ## 1.3 (proposed)
 

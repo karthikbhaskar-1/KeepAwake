@@ -30,23 +30,25 @@ namespace KeepAwake.UI
         public bool Fits { get; }
     }
 
-    /// <summary>Pure layout maths for the ring-centre time. No GDI+ calls, so it can be unit tested.</summary>
+    /// <summary>
+    /// Layout maths for the ring-centre time. <see cref="Compute"/> and <see cref="BaselineOffset"/> are pure and unit-tested;
+    /// <see cref="Ascent"/> only reads metrics from a <see cref="Font"/>.
+    /// </summary>
     public static class RingLayout
     {
         /// <summary>
-        /// Lays out hours, "h", minutes, "m" centred on <paramref name="cx"/>. Negative inputs are treated as 0 so a bad
-        /// measurement cannot pull the line apart.
+        /// Lays out hours, "h", minutes, "m" centred on <paramref name="cx"/>, which is used as given. Any width, gap or
+        /// maximum that is negative, NaN or infinite is treated as 0, so one bad measurement cannot pull the line apart.
         /// </summary>
         public static RingLayoutResult Compute(float cx, float hoursW, float hUnitW, float minsW, float mUnitW, float numGap, float unitGap, float maxWidth)
         {
-            cx = Math.Max(0, cx);
-            hoursW = Math.Max(0, hoursW);
-            hUnitW = Math.Max(0, hUnitW);
-            minsW = Math.Max(0, minsW);
-            mUnitW = Math.Max(0, mUnitW);
-            numGap = Math.Max(0, numGap);
-            unitGap = Math.Max(0, unitGap);
-            maxWidth = Math.Max(0, maxWidth);
+            hoursW = Clamp(hoursW);
+            hUnitW = Clamp(hUnitW);
+            minsW = Clamp(minsW);
+            mUnitW = Clamp(mUnitW);
+            numGap = Clamp(numGap);
+            unitGap = Clamp(unitGap);
+            maxWidth = Clamp(maxWidth);
 
             float width = hoursW + numGap + hUnitW + unitGap + minsW + numGap + mUnitW;
             float hoursX = cx - width / 2;
@@ -61,5 +63,8 @@ namespace KeepAwake.UI
 
         /// <summary>Distance (px) from the top of a line box to the baseline, for a font in GraphicsUnit.Pixel.</summary>
         public static float Ascent(Font f) => f.Size * f.FontFamily.GetCellAscent(f.Style) / f.FontFamily.GetEmHeight(f.Style);
+
+        /// <summary>Maps negative, NaN and infinite values to 0.</summary>
+        private static float Clamp(float v) => v > 0 && v < float.PositiveInfinity ? v : 0f;
     }
 }
