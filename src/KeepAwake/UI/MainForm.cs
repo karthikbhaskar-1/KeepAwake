@@ -463,10 +463,15 @@ namespace KeepAwake.UI
                     Theme.Refresh();
                     break;
                 case NativeMethods.WM_POWERBROADCAST:
-                    if ((int)m.WParam == NativeMethods.PBT_APMRESUMEAUTOMATIC || (int)m.WParam == NativeMethods.PBT_APMRESUMESUSPEND)
+                    if ((int)m.WParam == NativeMethods.PBT_APMSUSPEND)
+                        _controller.NoteSuspend();
+                    else if ((int)m.WParam == NativeMethods.PBT_APMRESUMEAUTOMATIC || (int)m.WParam == NativeMethods.PBT_APMRESUMESUSPEND)
                     {
+                        var gap = _controller.NoteResume();
                         CoreTick();
                         CheckBattery();
+                        if (gap >= TimeSpan.FromMinutes(1) && _controller.IsActive)
+                            _tray.Toast("KeepAwake resumed", "Windows slept for " + TimeFormat.Duration(gap.Value) + ". Keeping awake again.");
                     }
                     else if ((int)m.WParam == NativeMethods.PBT_APMPOWERSTATUSCHANGE)
                         CheckBattery();

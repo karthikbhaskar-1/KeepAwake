@@ -19,6 +19,7 @@ namespace KeepAwake.Core
         private readonly IClock _clock;
         private readonly IPowerHold _hold;
         private bool _warned;
+        private DateTime? _suspendedUtc;
 
         public AwakeController(IClock clock, IPowerHold hold)
         {
@@ -112,12 +113,30 @@ namespace KeepAwake.Core
         public void Deactivate()
         {
             if (!IsActive) return;
+            _suspendedUtc = null;
             _hold.Release();
             State = AwakeState.Inactive;
             PeriodId++;
             EndUtc = null;
             Duration = null;
             StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void NoteSuspend()
+        {
+            _suspendedUtc = IsActive ? _clock.UtcNow : (DateTime?)null;
+        }
+
+        public TimeSpan? NoteResume()
+        {
+            var suspendedUtc = _suspendedUtc;
+            _suspendedUtc = null;
+            if (!suspendedUtc.HasValue || !IsActive) return null;
+
+            var gap = _clock.UtcNow - suspendedUtc.Value;
+            _hold.Release();
+            _hold.Hold();
+            return gap;
         }
 
         /// <summary>Call about once a second. Fires <see cref="Expired"/> and deactivates when the period is over.</summary>
