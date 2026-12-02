@@ -120,6 +120,19 @@ namespace KeepAwake.Core
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>
+        /// Keeps the display on (true) or only the system (false). While active a changed value is applied by
+        /// releasing and re-asserting the hold; the period and state are untouched, so no event fires.
+        /// </summary>
+        public void SetDisplayRequired(bool on)
+        {
+            bool changed = _hold.DisplayRequired != on;
+            _hold.DisplayRequired = on;
+            if (!changed || !IsActive) return;
+            _hold.Release();
+            _hold.Hold();
+        }
+
         /// <summary>Call about once a second. Fires <see cref="Expired"/> and deactivates when the period is over.</summary>
         public void Tick()
         {

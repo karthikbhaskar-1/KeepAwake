@@ -266,7 +266,7 @@ namespace KeepAwake.Tests
         public void ToJson_WritesAllKeysInSpecOrder()
         {
             Assert.AreEqual(
-                "{\"lastDurationMinutes\":480,\"lastUntil\":\"\",\"simulateActivity\":false,\"theme\":\"System\",\"stopOnBattery\":false,\"stopWhenLocked\":false,\"hotkey\":\"Ctrl+Alt+K\"}",
+                "{\"lastDurationMinutes\":480,\"lastUntil\":\"\",\"simulateActivity\":false,\"theme\":\"System\",\"stopOnBattery\":false,\"stopWhenLocked\":false,\"hotkey\":\"Ctrl+Alt+K\",\"keepScreenOn\":true,\"ringShowsRemaining\":false}",
                 new Settings().ToJson());
         }
 
