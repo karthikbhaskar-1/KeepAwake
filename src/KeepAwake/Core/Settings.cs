@@ -25,6 +25,12 @@ namespace KeepAwake.Core
         /// <summary>Global hotkey text such as "Ctrl+Alt+K"; empty disables it.</summary>
         public string Hotkey { get; set; } = DefaultHotkey;
 
+        /// <summary>False = system-only mode: the PC stays awake but the display may sleep.</summary>
+        public bool KeepScreenOn { get; set; } = true;
+
+        /// <summary>Shows the time left (rounded up to the minute) in the ring centre instead of the time kept awake, for timed sessions.</summary>
+        public bool RingShowsRemaining { get; set; }
+
         public const string DefaultHotkey = "Ctrl+Alt+K";
 
         /// <summary>The last position the main window was placed at, in screen pixels; null when never saved or cleared.</summary>
@@ -83,6 +89,8 @@ namespace KeepAwake.Core
             if (raw.TryGetValue("simulateActivity", out var sim)) s.SimulateActivity = sim == "true";
             if (raw.TryGetValue("stopOnBattery", out var bat)) s.StopOnBattery = bat == "true";
             if (raw.TryGetValue("stopWhenLocked", out var lck)) s.StopWhenLocked = lck == "true";
+            if (raw.TryGetValue("keepScreenOn", out var screen)) s.KeepScreenOn = screen == "true";
+            if (raw.TryGetValue("ringShowsRemaining", out var ring)) s.RingShowsRemaining = ring == "true";
             if (raw.TryGetValue("hotkey", out var hk)) s.Hotkey = hk.Trim();
             if (raw.TryGetValue("theme", out var theme)) s.ThemeMode = ParseTheme(theme);
             if (raw.TryGetValue("windowX", out var wx) && raw.TryGetValue("windowY", out var wy)
@@ -104,6 +112,8 @@ namespace KeepAwake.Core
                 + ",\"stopOnBattery\":" + (StopOnBattery ? "true" : "false")
                 + ",\"stopWhenLocked\":" + (StopWhenLocked ? "true" : "false")
                 + ",\"hotkey\":\"" + Escape(Hotkey) + "\""
+                + ",\"keepScreenOn\":" + (KeepScreenOn ? "true" : "false")
+                + ",\"ringShowsRemaining\":" + (RingShowsRemaining ? "true" : "false")
                 + (WindowX.HasValue && WindowY.HasValue
                     ? ",\"windowX\":" + WindowX.Value.ToString(CultureInfo.InvariantCulture)
                         + ",\"windowY\":" + WindowY.Value.ToString(CultureInfo.InvariantCulture)

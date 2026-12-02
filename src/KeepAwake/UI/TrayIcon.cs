@@ -6,7 +6,7 @@ using KeepAwake.Core;
 
 namespace KeepAwake.UI
 {
-    public enum TrayOption { SimulateActivity, StopOnBattery, StopWhenLocked }
+    public enum TrayOption { SimulateActivity, StopOnBattery, StopWhenLocked, KeepScreenOn, RingShowsRemaining }
 
     /// <summary>Notification-area icon, tooltip, balloon toast and the right-click menu.</summary>
     public sealed class TrayIcon : IDisposable
@@ -15,8 +15,8 @@ namespace KeepAwake.UI
         private readonly Icon _active, _inactive;
         private ContextMenuStrip _menu;
         private ToolStripMenuItem _show, _extend, _deactivate, _options, _theme, _quit;
-        private ToolStripMenuItem _optSimulate, _optBattery, _optLocked;
-        private bool _simulateOn, _batteryOn, _lockedOn;
+        private ToolStripMenuItem _optSimulate, _optBattery, _optLocked, _optScreen, _optRing;
+        private bool _simulateOn, _batteryOn, _lockedOn, _screenOn = true, _ringOn;
         private Action _balloonAction;
 
         private bool _lastActive, _lastForever;
@@ -81,7 +81,9 @@ namespace KeepAwake.UI
             _optSimulate = OptionItem("Simulate activity", TrayOption.SimulateActivity);
             _optBattery = OptionItem("Stop when on battery", TrayOption.StopOnBattery);
             _optLocked = OptionItem("Stop when Windows is locked", TrayOption.StopWhenLocked);
-            _options.DropDownItems.AddRange(new ToolStripItem[] { _optSimulate, _optBattery, _optLocked });
+            _optScreen = OptionItem("Keep screen on", TrayOption.KeepScreenOn);
+            _optRing = OptionItem("Show time left in ring", TrayOption.RingShowsRemaining);
+            _options.DropDownItems.AddRange(new ToolStripItem[] { _optSimulate, _optBattery, _optLocked, _optScreen, _optRing });
             _theme = new ToolStripMenuItem("Theme");
             foreach (ThemeMode m in Enum.GetValues(typeof(ThemeMode)))
             {
@@ -111,11 +113,13 @@ namespace KeepAwake.UI
         }
 
         /// <summary>Sets the check marks of the Options submenu.</summary>
-        public void SetOptions(bool simulate, bool onBattery, bool locked)
+        public void SetOptions(bool simulate, bool onBattery, bool locked, bool keepScreenOn, bool ringShowsRemaining)
         {
             _simulateOn = simulate;
             _batteryOn = onBattery;
             _lockedOn = locked;
+            _screenOn = keepScreenOn;
+            _ringOn = ringShowsRemaining;
             ApplyOptionChecks();
         }
 
@@ -125,6 +129,8 @@ namespace KeepAwake.UI
             _optSimulate.Checked = _simulateOn;
             _optBattery.Checked = _batteryOn;
             _optLocked.Checked = _lockedOn;
+            _optScreen.Checked = _screenOn;
+            _optRing.Checked = _ringOn;
         }
 
         private static Icon LoadIcon(string name)

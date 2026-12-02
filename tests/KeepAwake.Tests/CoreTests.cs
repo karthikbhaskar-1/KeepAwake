@@ -20,6 +20,7 @@ namespace KeepAwake.Tests
         public int ReleaseCalls { get; private set; }
         public bool IsDisposed { get; private set; }
         public bool LastHoldSucceeded { get; set; } = true;
+        public bool DisplayRequired { get; set; } = true;
 
         public bool IsHeld
         {

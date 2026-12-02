@@ -167,6 +167,7 @@ namespace KeepAwake.UI
             OnThemeChanged();
             OnStateChanged();
             UpdateTrayOptions();
+            SyncDisplayHold();
         }
 
         // ----- event handlers (named so they can be unsubscribed) ----------------------
@@ -219,11 +220,25 @@ namespace KeepAwake.UI
                     SyncLockWatch();
                     UpdateTrayOptions();
                     return;
+                case TrayOption.KeepScreenOn:
+                    _settings.KeepScreenOn = !_settings.KeepScreenOn;
+                    SaveSettings();
+                    SyncDisplayHold();
+                    UpdateTrayOptions();
+                    Invalidate(CardRect);
+                    return;
+                case TrayOption.RingShowsRemaining:
+                    _settings.RingShowsRemaining = !_settings.RingShowsRemaining;
+                    SaveSettings();
+                    UpdateTrayOptions();
+                    Invalidate(RingRect);
+                    return;
             }
         }
 
         private void UpdateTrayOptions() =>
-            _tray.SetOptions(_settings.SimulateActivity, _settings.StopOnBattery, _settings.StopWhenLocked);
+            _tray.SetOptions(_settings.SimulateActivity, _settings.StopOnBattery, _settings.StopWhenLocked,
+                _settings.KeepScreenOn, _settings.RingShowsRemaining);
 
         // ----- lazy menus --------------------------------------------------------------
 
@@ -776,6 +791,9 @@ namespace KeepAwake.UI
             else _simulator.Stop();
         }
 
+        /// <summary>Pushes the "Keep screen on" choice to the power hold; the hold is only re-asserted when the value changed while active.</summary>
+        private void SyncDisplayHold() => _controller.SetDisplayRequired(_settings.KeepScreenOn);
+
         private void OnStateChanged()
         {
             bool active = _controller.IsActive;
@@ -834,9 +852,23 @@ namespace KeepAwake.UI
             ScheduleCore();
         }
 
+        /// <summary>True when the ring centre shows the time left: the option is on and the session has an end time.</summary>
+        private bool ShowsTimeLeft =>
+            _settings.RingShowsRemaining && !_controller.IsForever && _controller.Remaining.HasValue;
+
+        /// <summary>
+        /// The ring centre digits, shared by <see cref="RingText"/> (the repaint key) and <see cref="PaintRing"/>
+        /// so the two always agree: time left rounded up to the minute, or the time kept awake.
+        /// </summary>
+        private void RingDigits(out string hh, out string mm)
+        {
+            if (ShowsTimeLeft) TimeFormat.RingRemainingParts(_controller.Remaining.Value, out hh, out mm);
+            else TimeFormat.RingParts(_controller.Elapsed, out hh, out mm);
+        }
+
         private string RingText()
         {
-            TimeFormat.RingParts(_controller.Elapsed, out var hh, out var mm);
+            RingDigits(out var hh, out var mm);
             return hh + ":" + mm;
         }
 
@@ -845,7 +877,10 @@ namespace KeepAwake.UI
             if (_controller.HoldFailed) return "Windows refused the request";
             if (_controller.IsForever) return "until deactivated";
             var rem = _controller.Remaining.Value;
-            return TimeFormat.Remaining(rem) + "  ·  ends " + TimeFormat.Clock((DateTime.UtcNow + rem).ToLocalTime());
+            var clock = TimeFormat.Clock((DateTime.UtcNow + rem).ToLocalTime());
+            return ShowsTimeLeft
+                ? "kept awake " + TimeFormat.Compact(_controller.Elapsed) + "  ·  ends " + clock
+                : TimeFormat.Remaining(rem) + "  ·  ends " + clock;
         }
 
         private static string UptimeText() => TimeFormat.Compact(Uptime.Current);
@@ -1046,8 +1081,8 @@ namespace KeepAwake.UI
                 return;
             }
 
-            TimeFormat.RingParts(_controller.Elapsed, out var hh, out var mm);
-            Painter.Text(g, "KEPT AWAKE", Theme.Font(7.75f), p.Muted, new RectangleF(centre.X, cy - L(44), d, L(16)), StringAlignment.Center);
+            RingDigits(out var hh, out var mm);
+            Painter.Text(g, ShowsTimeLeft ? "TIME LEFT" : "KEPT AWAKE", Theme.Font(7.75f), p.Muted, new RectangleF(centre.X, cy - L(44), d, L(16)), StringAlignment.Center);
             float maxWidth = (d - 2 * stroke) * 0.82f;
             Font big = null, unit = null;
             var layout = default(RingLayoutResult);
@@ -1090,7 +1125,7 @@ namespace KeepAwake.UI
         {
             float x = CardRect.X + 0.5f + L(14), y = CardRect.Y + 0.5f;
             Painter.Text(g, UptimeText(), Theme.Font(11.5f, FontStyle.Bold), p.Text, new RectangleF(x, y + L(24), L(200), L(22)));
-            string right = active ? "screen stays on" : SinceText();
+            string right = !active ? SinceText() : _settings.KeepScreenOn ? "screen stays on" : "screen may sleep";
             Painter.Text(g, right, Theme.Font(8.25f), p.Muted, new RectangleF(CardRect.Right - 0.5f - L(170), y, L(156), CardRect.Height - 1), StringAlignment.Far);
         }
 

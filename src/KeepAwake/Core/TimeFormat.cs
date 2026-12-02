@@ -28,6 +28,18 @@ namespace KeepAwake.Core
         }
 
         /// <summary>
+        /// Hours and minutes left for the ring centre, rounded up to the next whole minute:
+        /// 59 min 59.5 s gives ("1", "00"), 30 s gives ("0", "01"), zero gives ("0", "00").
+        /// </summary>
+        public static void RingRemainingParts(TimeSpan span, out string hours, out string minutes)
+        {
+            if (span < TimeSpan.Zero) span = TimeSpan.Zero;
+            var whole = TimeSpan.FromMinutes(Math.Ceiling(span.TotalMinutes - 1e-9));
+            hours = ((int)whole.TotalHours).ToString(CultureInfo.InvariantCulture);
+            minutes = whole.Minutes.ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
         /// Time left for display: rounds up to the next whole minute so a fresh 8 h session reads "8 h 0 min",
         /// and shows "under a minute" for the last 60 s.
         /// </summary>

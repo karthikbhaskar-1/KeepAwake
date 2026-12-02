@@ -55,7 +55,8 @@ Choose **System** (default), **Light**, or **Dark** from the tray menu; changes 
 
 ```json
 {"lastDurationMinutes":480,"lastUntil":"","simulateActivity":false,"theme":"System",
- "stopOnBattery":false,"stopWhenLocked":false,"hotkey":"Ctrl+Alt+K"}
+ "stopOnBattery":false,"stopWhenLocked":false,"hotkey":"Ctrl+Alt+K",
+ "keepScreenOn":true,"ringShowsRemaining":false}
 ```
 
 | Key | Meaning |
@@ -67,6 +68,8 @@ Choose **System** (default), **Light**, or **Dark** from the tray menu; changes 
 | `stopOnBattery` | deactivate (and refuse to activate) on battery |
 | `stopWhenLocked` | deactivate when Windows is locked |
 | `hotkey` | global hotkey: modifiers `Ctrl`, `Alt`, `Shift`, `Win` plus one letter, digit or `F1`-`F24`, e.g. `Ctrl+Shift+F5` (Shift alone and Alt+F4 are refused); `""` disables it. Changes apply at the next start |
+| `keepScreenOn` | keep the display on while active; `false` = system-only mode (PC stays awake, display may sleep) |
+| `ringShowsRemaining` | show the time left (rounded up to the minute) instead of the time kept awake in the ring, for timed sessions |
 
 Your last choice, toggles, and theme are remembered. Files from 1.1 still load; unknown keys are ignored and missing keys keep their defaults. Delete the file to reset to defaults. A missing or invalid file means defaults; it is rewritten on the next change. If the file beside the exe is read-only, the settings move to the `%LOCALAPPDATA%\KeepAwake\` folder.
 
