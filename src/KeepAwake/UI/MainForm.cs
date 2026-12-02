@@ -100,6 +100,17 @@ namespace KeepAwake.UI
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             ClientSize = new Size(L(W), L(H));
+            if (settings.WindowX.HasValue && settings.WindowY.HasValue)
+            {
+                var saved = new Rectangle(settings.WindowX.Value, settings.WindowY.Value, Width, Height);
+                var workAreas = Array.ConvertAll(Screen.AllScreens, scr => scr.WorkingArea);
+                var pt = WindowPlacement.Clamp(saved, workAreas);
+                if (pt.HasValue)
+                {
+                    StartPosition = FormStartPosition.Manual;
+                    Location = pt.Value;
+                }
+            }
             try
             {
                 using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico"))
@@ -421,6 +432,7 @@ namespace KeepAwake.UI
         {
             if (_shutDown) return;
             _shutDown = true;
+            SaveWindowPosition();
             _controller.StateChanged -= OnControllerStateChanged;
             _controller.Expired -= OnControllerExpired;
             _controller.ExpiryWarning -= OnControllerWarning;
@@ -491,6 +503,25 @@ namespace KeepAwake.UI
             base.WndProc(ref m);
         }
 
+        /// <summary>
+        /// Esc hides to tray and Space toggles active. A button or the switch always has focus, so Space is left to it
+        /// only once the user navigates with the keyboard (focus cues visible); otherwise Space would press "Extend".
+        /// </summary>
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (!_popupOpen)
+            {
+                if (keyData == Keys.Escape) { HideToTray(); return true; }
+                bool focusedUsesSpace = ShowFocusCues && (ActiveControl is PillButton || ActiveControl is ToggleSwitch);
+                if (keyData == Keys.Space && !focusedUsesSpace)
+                {
+                    ToggleActive();
+                    return true;
+                }
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
@@ -513,7 +544,28 @@ namespace KeepAwake.UI
             }
         }
 
-        public void HideToTray() => Hide();
+        public void HideToTray()
+        {
+            SaveWindowPosition();
+            Hide();
+        }
+
+        /// <summary>Only writes when the position actually moved, so a plain show/hide never touches the settings file.</summary>
+        private void SaveWindowPosition()
+        {
+            if (WindowState != FormWindowState.Normal) return;
+            if (_settings.WindowX == Location.X && _settings.WindowY == Location.Y) return;
+            _settings.WindowX = Location.X;
+            _settings.WindowY = Location.Y;
+            SaveSettings();
+        }
+
+        /// <summary>Fires once after a header-bar drag ends (WM_EXITSIZEMOVE), unlike OnLocationChanged which fires per pixel.</summary>
+        protected override void OnResizeEnd(EventArgs e)
+        {
+            base.OnResizeEnd(e);
+            SaveWindowPosition();
+        }
 
         public void ShowFromTray()
         {

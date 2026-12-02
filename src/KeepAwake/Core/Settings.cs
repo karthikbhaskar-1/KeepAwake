@@ -27,6 +27,10 @@ namespace KeepAwake.Core
 
         public const string DefaultHotkey = "Ctrl+Alt+K";
 
+        /// <summary>The last position the main window was placed at, in screen pixels; null when never saved or cleared.</summary>
+        public int? WindowX { get; set; }
+        public int? WindowY { get; set; }
+
         public string Theme { get; set; } = "System";
 
         public ThemeMode ThemeMode
@@ -81,6 +85,13 @@ namespace KeepAwake.Core
             if (raw.TryGetValue("stopWhenLocked", out var lck)) s.StopWhenLocked = lck == "true";
             if (raw.TryGetValue("hotkey", out var hk)) s.Hotkey = hk.Trim();
             if (raw.TryGetValue("theme", out var theme)) s.ThemeMode = ParseTheme(theme);
+            if (raw.TryGetValue("windowX", out var wx) && raw.TryGetValue("windowY", out var wy)
+                && int.TryParse(wx, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var ix)
+                && int.TryParse(wy, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var iy))
+            {
+                s.WindowX = ix;
+                s.WindowY = iy;
+            }
             return s;
         }
 
@@ -92,7 +103,12 @@ namespace KeepAwake.Core
                 + ",\"theme\":\"" + ThemeMode + "\""
                 + ",\"stopOnBattery\":" + (StopOnBattery ? "true" : "false")
                 + ",\"stopWhenLocked\":" + (StopWhenLocked ? "true" : "false")
-                + ",\"hotkey\":\"" + Escape(Hotkey) + "\"}";
+                + ",\"hotkey\":\"" + Escape(Hotkey) + "\""
+                + (WindowX.HasValue && WindowY.HasValue
+                    ? ",\"windowX\":" + WindowX.Value.ToString(CultureInfo.InvariantCulture)
+                        + ",\"windowY\":" + WindowY.Value.ToString(CultureInfo.InvariantCulture)
+                    : "")
+                + "}";
         }
 
         private static string Escape(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
