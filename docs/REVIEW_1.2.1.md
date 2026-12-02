@@ -16,3 +16,9 @@ Missing context from diff: `Theme.Font` (needed to verify `GraphicsUnit.Point` v
 Verdict: **Request changes** — fix `RingLayout.Ascent`'s `GraphicsUnit`/DPI handling, the `bigAscent * 1.2f` vertical math, overflow/gap scaling, DPI-safe measurement caching, and add real `Ascent`/step-down tests before merging.
 
 _conversation: e348d04b-6b06-4ff9-866c-c65824422659 | tokens: 35410 | 170s_
+
+## Disposition (orchestrator)
+
+- High (Ascent units) and Medium (Measure cache key): not applicable. Theme.Font creates GraphicsUnit.Pixel fonts cached per (size, style, Dpi), so measurements cannot go stale across DPI changes.
+- Fixed: gaps scale with the chosen size, final fit-to-width shrink (min 14pt), named base size, NaN/Infinity clamp, cx no longer clamped, doc comment, tests for Ascent, gap offsets, symmetry and NaN.
+- Accepted as is: ascent*1.2 vertical centring (checked visually at 96/144/192 DPI), per-paint measurement (cached by Painter.Measure).
