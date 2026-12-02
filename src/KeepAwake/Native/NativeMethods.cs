@@ -23,6 +23,7 @@ namespace KeepAwake.Native
         public const int WM_HOTKEY = 0x0312;
         public const int WM_MOUSEACTIVATE = 0x0021;
         public const int MA_ACTIVATEANDEAT = 2;
+        public const int PBT_APMSUSPEND = 0x0004;
         public const int PBT_APMPOWERSTATUSCHANGE = 0x000A;
         public const uint MOD_NOREPEAT = 0x4000;
         public const int PBT_APMRESUMESUSPEND = 0x0007;
