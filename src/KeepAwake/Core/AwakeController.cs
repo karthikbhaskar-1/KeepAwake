@@ -127,16 +127,19 @@ namespace KeepAwake.Core
             _suspendedUtc = IsActive ? _clock.UtcNow : (DateTime?)null;
         }
 
+        /// <summary>
+        /// Re-asserts the hold whenever active, since Modern Standby can deliver a resume without a matching
+        /// <see cref="NoteSuspend"/>. Returns the sleep duration only when a suspend was actually recorded.
+        /// </summary>
         public TimeSpan? NoteResume()
         {
             var suspendedUtc = _suspendedUtc;
             _suspendedUtc = null;
-            if (!suspendedUtc.HasValue || !IsActive) return null;
+            if (!IsActive) return null;
 
-            var gap = _clock.UtcNow - suspendedUtc.Value;
             _hold.Release();
             _hold.Hold();
-            return gap;
+            return suspendedUtc.HasValue ? _clock.UtcNow - suspendedUtc.Value : (TimeSpan?)null;
         }
 
         /// <summary>

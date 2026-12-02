@@ -62,6 +62,16 @@ namespace KeepAwake.Tests
         }
 
         [TestMethod]
+        public void KeepScreenOn_OnlyChangesOnExactTrueOrFalse()
+        {
+            Assert.IsTrue(Settings.Parse("{\"keepScreenOn\":null}").KeepScreenOn);
+            Assert.IsTrue(Settings.Parse("{\"keepScreenOn\":\"nonsense\"}").KeepScreenOn);
+            Assert.IsTrue(Settings.Parse("{\"keepScreenOn\":\"True\"}").KeepScreenOn, "only the exact lowercase literal should flip it");
+            Assert.IsFalse(Settings.Parse("{\"keepScreenOn\":\"false\"}").KeepScreenOn);
+            Assert.IsTrue(Settings.Parse("{\"keepScreenOn\":\"true\"}").KeepScreenOn);
+        }
+
+        [TestMethod]
         public void ThreadPowerHold_DisplayRequiredDefaultsToTrue()
         {
             using (var hold = new ThreadPowerHold())

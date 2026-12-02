@@ -81,3 +81,10 @@ KeepAwake/
 - 2026-11-02 glm-5.3:cloud review (8 points): adopted +/-1 px activity nudge, dedicated thread for execution state, AccentColor
   registry, Segoe UI fallback, settings fallback folder, DWM shadow via ExtendFrame, start-time definition; kept the splash and
   balloon-tip toasts as accepted trade-offs.
+
+## Additions in 1.2.1 and 1.3
+
+- UI/RingLayout: pure layout of the ring centre text (positions, gaps, baseline); drawn with Painter.TextAt so measured and drawn widths match.
+- UI/WindowPlacement: pure check that a saved window position is still on a screen work area.
+- IPowerHold.DisplayRequired: system-only mode drops ES_DISPLAY_REQUIRED; AwakeController.SetDisplayRequired re-holds while active.
+- AwakeController.NoteSuspend/NoteResume: re-assert the hold on resume and report the sleep gap. No timers added.

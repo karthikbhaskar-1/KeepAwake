@@ -118,5 +118,27 @@ namespace KeepAwake.Tests
 
             Assert.AreEqual(new Point(-1800, 200), result);
         }
+
+        [TestMethod]
+        public void Clamp_TopStripAboveScreen_SixtyPercentVisible_ReturnsNull()
+        {
+            // 480-tall window, 288 px (60%) on-screen at the bottom; its top 40 px strip is entirely above y=0.
+            var window = new Rectangle(100, -192, 360, 480);
+
+            var result = WindowPlacement.Clamp(window, SingleMonitor);
+
+            Assert.IsNull(result);
+        }
+
+        [TestMethod]
+        public void Clamp_TopStripOverlapsScreen_IsKept()
+        {
+            // Mostly on-screen and the top strip still touches the work area, so the header stays reachable.
+            var window = new Rectangle(100, -20, 360, 480);
+
+            var result = WindowPlacement.Clamp(window, SingleMonitor);
+
+            Assert.AreEqual(new Point(100, -20), result);
+        }
     }
 }

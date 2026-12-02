@@ -40,33 +40,34 @@ namespace KeepAwake.Tests
         }
 
         [TestMethod]
-        public void NoteResume_WithoutSuspend_ReturnsNull()
+        public void NoteResume_WithoutSuspend_ReturnsNull_ButStillReassertsHoldWhileActive()
         {
             _controller.Activate(null);
             Assert.IsNull(_controller.NoteResume());
-            Assert.AreEqual(0, _hold.ReleaseCalls);
-            Assert.AreEqual(1, _hold.HoldCalls);
+            // Modern Standby can deliver a resume without a matching suspend; the hold is re-asserted anyway.
+            Assert.AreEqual(1, _hold.ReleaseCalls);
+            Assert.AreEqual(2, _hold.HoldCalls);
         }
 
         [TestMethod]
-        public void NoteResume_InactiveAtSuspend_ReturnsNull()
+        public void NoteResume_InactiveAtSuspend_ReturnsNull_ButStillReassertsHoldWhileActive()
         {
             _controller.NoteSuspend();
             _controller.Activate(null);
             Assert.IsNull(_controller.NoteResume());
-            Assert.AreEqual(0, _hold.ReleaseCalls);
-            Assert.AreEqual(1, _hold.HoldCalls);
+            Assert.AreEqual(1, _hold.ReleaseCalls);
+            Assert.AreEqual(2, _hold.HoldCalls);
         }
 
         [TestMethod]
-        public void NoteResume_SecondCall_ReturnsNull()
+        public void NoteResume_SecondCall_ReturnsNull_ButStillReassertsHoldWhileActive()
         {
             _controller.Activate(null);
             _controller.NoteSuspend();
             Assert.IsNotNull(_controller.NoteResume());
             Assert.IsNull(_controller.NoteResume());
-            Assert.AreEqual(1, _hold.ReleaseCalls);
-            Assert.AreEqual(2, _hold.HoldCalls);
+            Assert.AreEqual(2, _hold.ReleaseCalls);
+            Assert.AreEqual(3, _hold.HoldCalls);
         }
 
         [TestMethod]

@@ -32,10 +32,15 @@ namespace KeepAwake.Core
         private ManualResetEventSlim _release;
         private Thread _thread;
         private volatile bool _lastHoldSucceeded = true;
+        private volatile bool _displayRequired = true;
 
         public bool LastHoldSucceeded => _lastHoldSucceeded;
 
-        public bool DisplayRequired { get; set; } = true;
+        public bool DisplayRequired
+        {
+            get => _displayRequired;
+            set => _displayRequired = value;
+        }
 
         /// <summary>Execution state Windows reported for the hold thread just before the last release (diagnostics and tests).</summary>
         public uint? StateBeforeRelease { get; private set; }

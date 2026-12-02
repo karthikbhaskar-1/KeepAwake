@@ -89,7 +89,11 @@ namespace KeepAwake.Core
             if (raw.TryGetValue("simulateActivity", out var sim)) s.SimulateActivity = sim == "true";
             if (raw.TryGetValue("stopOnBattery", out var bat)) s.StopOnBattery = bat == "true";
             if (raw.TryGetValue("stopWhenLocked", out var lck)) s.StopWhenLocked = lck == "true";
-            if (raw.TryGetValue("keepScreenOn", out var screen)) s.KeepScreenOn = screen == "true";
+            if (raw.TryGetValue("keepScreenOn", out var screen))
+            {
+                if (screen == "true") s.KeepScreenOn = true;
+                else if (screen == "false") s.KeepScreenOn = false;
+            }
             if (raw.TryGetValue("ringShowsRemaining", out var ring)) s.RingShowsRemaining = ring == "true";
             if (raw.TryGetValue("hotkey", out var hk)) s.Hotkey = hk.Trim();
             if (raw.TryGetValue("theme", out var theme)) s.ThemeMode = ParseTheme(theme);

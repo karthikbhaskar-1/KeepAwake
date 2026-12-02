@@ -54,6 +54,9 @@ namespace KeepAwake.UI
         private double _shownProgress;
         private bool _allowClose, _shutDown;
         private int _ignoreClicksUntil;
+        private bool _shownOnce;
+        /// <summary>True once the user has navigated with Tab/arrow keys since the last show/click, so Space is left to the focused control.</summary>
+        private bool _keyboardNav;
 
         private Bitmap _bgCache;
         private Palette _bgPalette;
@@ -137,6 +140,7 @@ namespace KeepAwake.UI
                 SaveSettings();
                 SyncSimulator();
                 UpdateTrayOptions();
+                Invalidate(CardRect);
             };
 
             _minimize = new GlyphButton { Glyph = Glyph.Minimize };
@@ -145,6 +149,7 @@ namespace KeepAwake.UI
             _close.Click += (s, e) => HideToTray();
 
             Controls.AddRange(new Control[] { _activate, _extend, _deactivate, _simulate, _minimize, _close });
+            foreach (Control c in Controls) c.MouseDown += (s, e) => _keyboardNav = false;
 
             _controller.StateChanged += OnControllerStateChanged;
             _controller.Expired += OnControllerExpired;
@@ -226,6 +231,7 @@ namespace KeepAwake.UI
                     SyncDisplayHold();
                     UpdateTrayOptions();
                     Invalidate(CardRect);
+                    if (_controller.HoldFailed) RefreshForHoldFailure();
                     return;
                 case TrayOption.RingShowsRemaining:
                     _settings.RingShowsRemaining = !_settings.RingShowsRemaining;
@@ -425,6 +431,13 @@ namespace KeepAwake.UI
             }
         }
 
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            _shownOnce = true;
+            _keyboardNav = false;
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (!_allowClose && e.CloseReason == CloseReason.UserClosing)
@@ -494,11 +507,12 @@ namespace KeepAwake.UI
                         _controller.NoteSuspend();
                     else if ((int)m.WParam == NativeMethods.PBT_APMRESUMEAUTOMATIC || (int)m.WParam == NativeMethods.PBT_APMRESUMESUSPEND)
                     {
-                        var gap = _controller.NoteResume();
                         CoreTick();
                         CheckBattery();
-                        if (gap >= TimeSpan.FromMinutes(1) && _controller.IsActive)
+                        var gap = _controller.NoteResume();
+                        if (gap >= TimeSpan.FromMinutes(1) && _controller.IsActive && !_controller.HoldFailed)
                             _tray.Toast("KeepAwake resumed", "Windows slept for " + TimeFormat.Duration(gap.Value) + ". Keeping awake again.");
+                        if (_controller.HoldFailed) RefreshForHoldFailure();
                     }
                     else if ((int)m.WParam == NativeMethods.PBT_APMPOWERSTATUSCHANGE)
                         CheckBattery();
@@ -518,20 +532,29 @@ namespace KeepAwake.UI
             base.WndProc(ref m);
         }
 
+        private const int KeyRepeatBit = 1 << 30;
+
         /// <summary>
         /// Esc hides to tray and Space toggles active. A button or the switch always has focus, so Space is left to it
-        /// only once the user navigates with the keyboard (focus cues visible); otherwise Space would press "Extend".
+        /// only once the user navigates with the keyboard (<see cref="_keyboardNav"/>); otherwise Space would press "Extend".
         /// </summary>
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == Keys.Tab || keyData == (Keys.Tab | Keys.Shift)
+                || keyData == Keys.Left || keyData == Keys.Right || keyData == Keys.Up || keyData == Keys.Down)
+                _keyboardNav = true;
             if (!_popupOpen)
             {
                 if (keyData == Keys.Escape) { HideToTray(); return true; }
-                bool focusedUsesSpace = ShowFocusCues && (ActiveControl is PillButton || ActiveControl is ToggleSwitch);
-                if (keyData == Keys.Space && !focusedUsesSpace)
+                if (keyData == Keys.Space)
                 {
-                    ToggleActive();
-                    return true;
+                    if (((int)msg.LParam & KeyRepeatBit) != 0) return true;
+                    bool focusedUsesSpace = _keyboardNav && (ActiveControl is PillButton || ActiveControl is ToggleSwitch);
+                    if (!focusedUsesSpace)
+                    {
+                        ToggleActive();
+                        return true;
+                    }
                 }
             }
             return base.ProcessCmdKey(ref msg, keyData);
@@ -540,6 +563,7 @@ namespace KeepAwake.UI
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+            _keyboardNav = false;
             if (e.Button == MouseButtons.Left && e.Y < L(HeaderY + HeaderH)) WindowChrome.BeginDrag(this);
         }
 
@@ -568,6 +592,7 @@ namespace KeepAwake.UI
         /// <summary>Only writes when the position actually moved, so a plain show/hide never touches the settings file.</summary>
         private void SaveWindowPosition()
         {
+            if (!_shownOnce) return;
             if (WindowState != FormWindowState.Normal) return;
             if (_settings.WindowX == Location.X && _settings.WindowY == Location.Y) return;
             _settings.WindowX = Location.X;
@@ -585,21 +610,22 @@ namespace KeepAwake.UI
         public void ShowFromTray()
         {
             if (IsDisposed) return;
+            _keyboardNav = false;
             if (!Visible)
             {
-                if (!OnAnyScreen()) CenterToScreen();
+                var workAreas = Array.ConvertAll(Screen.AllScreens, scr => scr.WorkingArea);
+                var pt = WindowPlacement.Clamp(Bounds, workAreas);
+                if (pt.HasValue) Location = pt.Value;
+                else
+                {
+                    var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+                    Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
+                }
                 Show();
             }
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
             NativeMethods.SetForegroundWindow(Handle);
-        }
-
-        private bool OnAnyScreen()
-        {
-            foreach (var s in Screen.AllScreens)
-                if (s.WorkingArea.IntersectsWith(Bounds)) return true;
-            return false;
         }
 
         private void Quit()
@@ -812,6 +838,13 @@ namespace KeepAwake.UI
             Invalidate();
         }
 
+        /// <summary>Repaints the status line and tray tooltip after a hold outcome changed without a state change event.</summary>
+        private void RefreshForHoldFailure()
+        {
+            Invalidate(RingRect);
+            _tray.Update(_controller, _settings.ThemeMode);
+        }
+
         private void OnThemeChanged()
         {
             BackColor = Theme.Current.Bg;
@@ -869,7 +902,7 @@ namespace KeepAwake.UI
         private string RingText()
         {
             RingDigits(out var hh, out var mm);
-            return hh + ":" + mm;
+            return (ShowsTimeLeft ? "R:" : "E:") + hh + ":" + mm;
         }
 
         private string SubText()
@@ -1125,7 +1158,10 @@ namespace KeepAwake.UI
         {
             float x = CardRect.X + 0.5f + L(14), y = CardRect.Y + 0.5f;
             Painter.Text(g, UptimeText(), Theme.Font(11.5f, FontStyle.Bold), p.Text, new RectangleF(x, y + L(24), L(200), L(22)));
-            string right = !active ? SinceText() : _settings.KeepScreenOn ? "screen stays on" : "screen may sleep";
+            string right = !active ? SinceText()
+                : _settings.KeepScreenOn ? "screen stays on"
+                : _settings.SimulateActivity ? "simulation keeps screen on"
+                : "screen may sleep";
             Painter.Text(g, right, Theme.Font(8.25f), p.Muted, new RectangleF(CardRect.Right - 0.5f - L(170), y, L(156), CardRect.Height - 1), StringAlignment.Far);
         }
 

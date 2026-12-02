@@ -15,6 +15,11 @@ A tiny, portable Windows utility that keeps your PC awake - with a live countdow
 - Optional activity simulation - a subtle mouse nudge every 60 s so meeting apps and webpages never see you idle
 - System uptime card with boot time and session status
 - Light, Dark, and System themes (follows Windows accent colour)
+- Keep the display on while active - or system-only mode, where the PC stays awake but the screen may sleep (Simulate activity moves the mouse, so it keeps the screen on while enabled)
+- Show the time left in the ring (off by default): timed sessions count down, rounded up to the minute, with a TIME LEFT label
+- If Windows sleeps, the keep-awake hold is re-asserted on wake - a toast says "Windows slept for X. Keeping awake again." when the gap is 1 minute or more
+- Window position is remembered (restored if on a screen, otherwise centred)
+- Keyboard shortcuts: Esc hides to the tray; Space starts or stops keeping awake
 - Single portable exe, no install, no admin rights, < 1 MB
 
 ## Download and run
@@ -31,6 +36,7 @@ Grab the latest **KeepAwake.exe** from [GitHub Releases](../../releases) and run
 
 ### Window
 - Drag the header strip to move the window; minimize and close hide it to the tray (left-click the tray icon to bring it back). **Quit** is only in the tray menu
+- **Esc** hides the window to the tray. **Space** starts or stops keeping awake; after Tab navigation, Space presses the focused button instead
 - The main split button starts a session for the selected duration - pick it from the chevron menu. **Until a time...** opens a small popup: type a 24 h time (Enter = OK, Esc = Cancel); a time that is already past means tomorrow. The button then reads "Keep awake until 17:30"
 - While active: **Extend 1 h** (chevron offers 1 h, 2 h, 4 h, Forever) and **Deactivate**
 - Toggle **Simulate activity (Teams, Slack)** to enable idle-app nudges while awake
@@ -41,7 +47,7 @@ Grab the latest **KeepAwake.exe** from [GitHub Releases](../../releases) and run
 - Double/single-click the tray icon to show the window
 - Tooltip shows the remaining time, e.g. `KeepAwake - Active - 2 h 37 min left`
 - Middle-click the tray icon to toggle, like the hotkey: inactive starts with the remembered choice (duration or until-time), active deactivates
-- **Extend >** (1 h, 2 h, 4 h, Forever), **Deactivate**, **Options >** (Simulate activity, Stop when on battery, Stop when Windows is locked), **Theme >** (System, Light, Dark), **Quit**
+- **Extend >** (1 h, 2 h, 4 h, Forever), **Deactivate**, **Options >** (Simulate activity, Stop when on battery, Stop when Windows is locked, Keep screen on, Show time left in ring), **Theme >** (System, Light, Dark), **Quit**
 - **Stop when on battery**: deactivates when the charger is unplugged (toast "KeepAwake stopped: running on battery"), and refuses to activate on battery while it is on
 - **Stop when Windows is locked**: deactivates silently when the session is locked
 - Exiting KeepAwake properly deactivates the awake session first
@@ -56,7 +62,7 @@ Choose **System** (default), **Light**, or **Dark** from the tray menu; changes 
 ```json
 {"lastDurationMinutes":480,"lastUntil":"","simulateActivity":false,"theme":"System",
  "stopOnBattery":false,"stopWhenLocked":false,"hotkey":"Ctrl+Alt+K",
- "keepScreenOn":true,"ringShowsRemaining":false}
+ "keepScreenOn":true,"ringShowsRemaining":false,"windowX":120,"windowY":80}
 ```
 
 | Key | Meaning |
@@ -70,6 +76,7 @@ Choose **System** (default), **Light**, or **Dark** from the tray menu; changes 
 | `hotkey` | global hotkey: modifiers `Ctrl`, `Alt`, `Shift`, `Win` plus one letter, digit or `F1`-`F24`, e.g. `Ctrl+Shift+F5` (Shift alone and Alt+F4 are refused); `""` disables it. Changes apply at the next start |
 | `keepScreenOn` | keep the display on while active; `false` = system-only mode (PC stays awake, display may sleep) |
 | `ringShowsRemaining` | show the time left (rounded up to the minute) instead of the time kept awake in the ring, for timed sessions |
+| `windowX` / `windowY` | window position as two ints, saved together (both or neither); restored only if on a screen, else the window is centred |
 
 Your last choice, toggles, and theme are remembered. Files from 1.1 still load; unknown keys are ignored and missing keys keep their defaults. Delete the file to reset to defaults. A missing or invalid file means defaults; it is rewritten on the next change. If the file beside the exe is read-only, the settings move to the `%LOCALAPPDATA%\KeepAwake\` folder.
 
