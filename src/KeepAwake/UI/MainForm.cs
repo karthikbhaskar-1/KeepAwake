@@ -24,6 +24,8 @@ namespace KeepAwake.UI
         private const int ActionH = 46, FooterH = 16;
         private const int HotkeyId = 1;
         private const string GitHubUrl = "https://github.com/karthikbhaskar-1/KeepAwake";
+        /// <summary>Ring-centre digit sizes (pt) tried from largest to smallest until the time fits the ring.</summary>
+        private static readonly float[] RingFontSizes = { 27f, 23f, 20f };
 
         private readonly AwakeController _controller;
         private readonly ActivitySimulator _simulator;
@@ -987,18 +989,27 @@ namespace KeepAwake.UI
 
             TimeFormat.RingParts(_controller.Elapsed, out var hh, out var mm);
             Painter.Text(g, "KEPT AWAKE", Theme.Font(7.75f), p.Muted, new RectangleF(centre.X, cy - L(44), d, L(16)), StringAlignment.Center);
-            var big = Theme.Font(27f, FontStyle.Bold);
-            var unit = Theme.Font(11.5f, FontStyle.Bold);
-            float wh = Painter.Measure(g, hh, big).Width, wu1 = Painter.Measure(g, "h ", unit).Width;
-            float wm = Painter.Measure(g, mm, big).Width, wu2 = Painter.Measure(g, "m", unit).Width;
-            float total = wh + wu1 + wm + wu2, x = cx - total / 2, baseY = cy - L(24), lineH = L(44), slack = L(16);
-            Painter.Text(g, hh, big, p.Text, new RectangleF(x, baseY, wh + slack, lineH), trim: false);
-            x += wh;
-            Painter.Text(g, "h ", unit, p.Muted, new RectangleF(x, baseY + L(4), wu1 + slack, lineH), trim: false);
-            x += wu1;
-            Painter.Text(g, mm, big, p.Text, new RectangleF(x, baseY, wm + slack, lineH), trim: false);
-            x += wm;
-            Painter.Text(g, "m", unit, p.Muted, new RectangleF(x, baseY + L(4), wu2 + slack, lineH), trim: false);
+            float numGap = L(2), unitGap = L(7), maxWidth = (d - 2 * stroke) * 0.82f;
+            Font big = null, unit = null;
+            var layout = default(RingLayoutResult);
+            for (int i = 0; i < RingFontSizes.Length; i++)
+            {
+                float size = RingFontSizes[i];
+                big = Theme.Font(size, FontStyle.Bold);
+                unit = Theme.Font(11.5f * size / 27f, FontStyle.Bold);
+                float wh = Painter.Measure(g, hh, big).Width, wu1 = Painter.Measure(g, "h", unit).Width;
+                float wm = Painter.Measure(g, mm, big).Width, wu2 = Painter.Measure(g, "m", unit).Width;
+                layout = RingLayout.Compute(cx, wh, wu1, wm, wu2, numGap, unitGap, maxWidth);
+                if (layout.Fits) break;
+            }
+            // Pieces are positioned from measured widths and drawn with the measuring format, so they neither drift nor overlap.
+            float bigAscent = RingLayout.Ascent(big);
+            float digitTop = cy - L(24) + (L(44) - bigAscent * 1.2f) / 2;
+            float unitTop = digitTop + RingLayout.BaselineOffset(bigAscent, RingLayout.Ascent(unit));
+            Painter.TextAt(g, hh, big, p.Text, new PointF(layout.HoursX, digitTop));
+            Painter.TextAt(g, "h", unit, p.Muted, new PointF(layout.HoursUnitX, unitTop));
+            Painter.TextAt(g, mm, big, p.Text, new PointF(layout.MinutesX, digitTop));
+            Painter.TextAt(g, "m", unit, p.Muted, new PointF(layout.MinutesUnitX, unitTop));
 
             Painter.Text(g, SubText(), Theme.Font(8.75f), Painter.Mix(p.Text, p.Muted, 0.35f),
                 new RectangleF(centre.X, cy + L(22), d, L(18)), StringAlignment.Center);

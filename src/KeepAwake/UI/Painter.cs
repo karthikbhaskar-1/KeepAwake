@@ -97,6 +97,15 @@ namespace KeepAwake.UI
             g.DrawString(s, f, GetBrush(c), r, GetFormat(h, v, noWrap, trim));
         }
 
+        /// <summary>
+        /// Draws at a point with the same format <see cref="Measure"/> uses, so the drawn width equals the measured width
+        /// and pieces placed from measured widths do not drift or overlap.
+        /// </summary>
+        public static void TextAt(Graphics g, string s, Font f, Color c, PointF p)
+        {
+            g.DrawString(s, f, GetBrush(c), p, MeasureFormat);
+        }
+
         public static SizeF Measure(Graphics g, string s, Font f)
         {
             var key = (s, f);
